@@ -58,12 +58,14 @@ zhidao_watcher/
 ├─ logkit.py          日志装配
 ├─ crop_template.py   模板抓取小工具（带十宫格辅助线）
 ├─ inspect_frame.py   单张截图诊断：OCR 看到什么、解析成什么、反馈判成什么
+├─ probe_click.py     点击体检：权限 / DPI / 遮挡 / 三种注入方式实测
 ├─ selftest.py        离线自检（题目解析，不碰鼠标）
 ├─ selftest_ocr.py    合成图 → 真 OCR → 解析 → 颜色判定
 ├─ selftest_loop.py   闭环模拟：假窗口 + 真 OCR 跑完整答题流程
 ├─ selftest_fake_quiz.py  真图回归：正常播放页不得被当成弹题
 ├─ config.yaml        所有可调参数
 ├─ templates/         popup / play / finished / confirm
+├─ tests/fixtures/    真机截图夹具（回归用）
 └─ logs/              watcher.log、answers.log、shots/
 ```
 
