@@ -1,0 +1,33 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+
+# ---- 运行产物 ----
+logs/
+debug/
+templates/*.png
+templates/play.png
+templates/popup.png
+templates/finished.png
+templates/confirm.png
+
+# ---- 历史残留：题库功能已移除，这几样不再被任何代码引用 ----
+bank.json
+install*.log
+
+# ---- 本地覆盖 ----
+config.local.yaml
+*.local.yaml
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

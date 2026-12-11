@@ -1,0 +1,104 @@
+# ============================================================================
+# 知到自动观看脚本 —— 配置（竖屏 / 应用宝 PC 版）
+# 改完 Ctrl+C 重跑即可，配置只在启动时读一次
+# ============================================================================
+
+# 截图/点击后端：auto 先探测 adb，探不到自动回退 win32
+backend: auto
+
+# true = 只识别、只记日志、不动鼠标。第一次跑必须先用这个空跑验证
+dry_run: false
+
+window:
+  title_keywords: ["知到", "应用宝", "Zhihuishu"]
+  min_width: 360
+  min_height: 500
+  force_foreground: true
+  # 知到由应用宝容器启动时通常是管理员进程。此时低权限的脚本发出的模拟点击
+  # 会被 Windows 的 UIPI 静默丢弃（表现为「能看到题但鼠标不动」），
+  # 打开此项会自动弹 UAC 以管理员身份重启自己。
+  auto_elevate: true
+
+adb:
+  adb_path: "adb"
+  ports: [5555, 5556, 7555, 16384, 21503, 62001, 62025, 62026]
+
+detect:
+  templates_dir: templates
+  scales: [0.9, 1.0, 1.1]
+  thresholds:
+    popup: 0.82
+    play: 0.85
+    finished: 0.85
+    confirm: 0.85
+    pause: 0.85
+  diff_ratio: 0.012
+  safety_ocr_every_n: 6
+
+# ---- 竖屏布局（比例，相对窗口客户区）----
+# 视频只占上面三分之一，下面全是章节列表；右边还有一条悬浮工具条，
+# 自动点击一律避开工具条和标题栏，否则很容易点到「隐身」「关闭」。
+# 比例按真机截图实测：工具条从 x≈0.90 就开始，不是 0.93。
+layout:
+  video_region: [0.0, 0.07, 0.90, 0.40]    # 视频画面区域，用来判断是否在播放
+  toolbar_region: [0.90, 0.0, 1.0, 1.0]    # 右侧悬浮工具条（全屏/旋转/调字体/音量/吸边/置顶/隐身/反馈/全部）
+  title_region: [0.0, 0.0, 1.0, 0.06]      # 顶部标题栏（最小化/关闭）
+  resume_point: [0.40, 0.22]               # 唤醒播放时点画面哪里
+  # 底部固定栏（问答 / 资料 / 缓存 + 免责声明）。OCR 会把下载图标读成字母 G、
+  # 把免责声明读成选项，于是「点选项」变成「点问答」。这里整条丢弃，不参与解析。
+  # 真弹窗选项在 0.42~0.55、按钮最深到 0.83，0.86 不会误伤。
+  bottom_bar_region: [0.0, 0.86, 1.0, 1.0]
+
+ocr:
+  min_conf: 0.5
+  # 识别前先把这些区域涂白。工具条里的「关闭/隐身/全屏」和调字体的 A 图标
+  # 会被解析器当成按钮和选项徽标，是实测踩过的坑。
+  # 留空 = 自动用 layout.toolbar_region + title_region
+  mask_regions: []
+
+answer:
+  # 只有一种策略：试错看反馈。随便点一个选项，错了界面会标出正确项，点它 → 直接点右上角关闭。
+  # 不存题库（bank 已删除）、不猜答案、不调大模型。
+  fallback: pause_and_alert       # 所有选项都试过还关不掉 → 暂停 90 秒提醒人工
+
+  # feedback 策略的判定参数
+  feedback:
+    settle: 0.5                   # 点完先停多久再开始看反馈
+    watch: 4.0                    # 点完最多盯多久（「答题正确/错误」是一闪而过的文案）
+    poll: 0.45                    # 轮询间隔
+    row_pad: 16                   # 选项文字上下扩展像素，用于把色块归属到某一行
+    hit_threshold: 0.32           # 色块与行带的重合度阈值
+    min_cover: 0.5
+    min_area_ratio: 0.0010
+    sat_min: 60
+    val_min: 70
+    # 淡色档：整行浅色底纹的饱和度可能只有 10~40，用单一 sat_min 会整片漏检
+    sat_min_pale: 12
+    val_min_pale: 150
+    pale_hit_threshold: 0.6        # 浅底纹必须几乎铺满整行才算命中，防误判
+    green_hue: [[35, 95]]         # 正确项常见的绿
+    red_hue: [[0, 22], [168, 180]]  # 错误项/选中态是橙红，H≈14，别只写纯红
+    debug: true                   # 每次判定都把依据画成图存 logs/shots/
+
+action:
+  click_jitter_px: 3
+  delay_before_click: [0.25, 0.70]
+  delay_after_option: [0.45, 1.10]
+  after_click_wait: 1.6
+  auto_next: true
+  max_option_rounds: 6            # 单选题最多尝试几个选项
+  multi_rounds: 12                # 多选题最多尝试几组勾选组合（4 个选项全穷举需 15 组）
+
+runtime:
+  max_hours: 6
+  fps: 1.5
+  stall_seconds: 25               # 视频区静止多久算卡住（要大于正常缓冲时间）
+  ended_seconds: 90               # 静止多久判定本节已播完，去点下一节
+  # 静止时盲点画面唤醒的最小间隔。视频在播、只是画面本身静止（PPT 讲解）时，
+  # 点一下会把播放点成暂停，所以两次盲点必须隔很久。
+  wake_cooldown_seconds: 8
+  abort_on_mouse_corner: true
+  log_dir: logs
+  screenshot_on_error: true
+  screenshot_keep_days: 3
+  beep: true

@@ -1,0 +1,13 @@
+# 源码统一 LF，bat 必须 CRLF（cmd 解析 LF 的 ( ) 块会串行）
+* text=auto
+*.py text eol=lf
+*.md text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.txt text eol=lf
+*.gitignore text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
